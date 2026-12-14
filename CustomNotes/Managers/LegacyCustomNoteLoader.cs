@@ -67,13 +67,13 @@ internal class LegacyCustomNoteLoader
         var descriptor = prefab.GetComponent<NoteDescriptor>();
         descriptor.Icon ??= Utils.GetDefaultCustomIcon();
 
-        var noteArrowLeft = new LegacyNoteSubPrefab(prefab.transform.Find("NoteLeft").gameObject, needsOpaqueTexture);
+        var noteArrowLeft = NewSubPrefab(prefab.transform.Find("NoteLeft").gameObject);
         var noteDotLeft = GetSubPrefab("NoteDotLeft", noteArrowLeft);
         var chainArrowLeft = GetOrCreateSubPrefab("BurstSliderHeadLeft", new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowLeft);
         var chainDotLeft = GetSubPrefab("BurstSliderHeadDotLeft", chainArrowLeft);
         var chainSegmentLeft = GetOrCreateSubPrefab("BurstSliderLeft", Vector3.zero, new(1f, 0.225f, 1f), noteDotLeft);
         
-        var noteArrowRight = new LegacyNoteSubPrefab(prefab.transform.Find("NoteRight").gameObject, needsOpaqueTexture);
+        var noteArrowRight = NewSubPrefab(prefab.transform.Find("NoteRight").gameObject);
         var noteDotRight = GetSubPrefab("NoteDotRight", noteArrowRight);
         var chainArrowRight = GetOrCreateSubPrefab("BurstSliderHeadRight", new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowRight);
         var chainDotRight = GetSubPrefab("BurstSliderHeadDotRight", chainArrowRight);
@@ -92,10 +92,13 @@ internal class LegacyCustomNoteLoader
             
         return new(assetBundle, metadata, customNotePrefab, runtimeObjects);
 
+        LegacyNoteSubPrefab NewSubPrefab(GameObject subPrefab) =>
+            new(subPrefab, needsOpaqueTexture, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
+
         LegacyNoteSubPrefab GetSubPrefab(string subPrefabName, LegacyNoteSubPrefab fallback)
         {
             var subPrefab = prefab.transform.Find(subPrefabName);
-            return !subPrefab ? fallback : new(subPrefab.gameObject, needsOpaqueTexture);
+            return !subPrefab ? fallback : NewSubPrefab(subPrefab.gameObject);
         }
         
         LegacyNoteSubPrefab GetOrCreateSubPrefab(string subPrefabName,
@@ -116,7 +119,7 @@ internal class LegacyCustomNoteLoader
                 model.transform.localScale = scale;
             }
 
-            return new(subPrefab, needsOpaqueTexture, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
+            return NewSubPrefab(subPrefab);
         }
 
         LegacyNoteSubPrefab GetBomb(string bombName)
@@ -134,7 +137,7 @@ internal class LegacyCustomNoteLoader
                 model.Transform.localScale = Vector3.one / 0.4f;
             }
 
-            return new(noteBomb, needsOpaqueTexture, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
+            return NewSubPrefab(noteBomb);
         }
     }
 }
