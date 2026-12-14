@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using CustomNotes.Models;
 
 namespace CustomNotes.Managers;
@@ -16,13 +14,17 @@ internal class NotesLoader
         this.note2Loader = note2Loader;
     }
     
-    public IEnumerable<CustomNoteData> LoadCustomNotes(IEnumerable<NoteFileInfo> customNoteFiles) => 
-        customNoteFiles.Select(LoadCustomNote);
-
-    private CustomNoteData LoadCustomNote(NoteFileInfo noteFile) => noteFile.FileInfo.Extension switch
+    public CustomNoteData LoadCustomNote(NoteFileInfo noteFile) => noteFile.FileInfo.Extension.ToLowerInvariant() switch
     {
         ".note2" => note2Loader.LoadNote2(noteFile),
         ".bloq" or ".note" => legacyCustomNoteLoader.LoadCustomNote(noteFile),
+        _ => throw new NotSupportedException("Tried to load unsupported note file type")
+    };
+
+    public NoteInfo LoadInfo(NoteFileInfo noteFile) => noteFile.FileInfo.Extension.ToLowerInvariant() switch
+    {
+        ".note2" => note2Loader.LoadInfo(noteFile),
+        ".bloq" or ".note" => legacyCustomNoteLoader.LoadInfo(noteFile),
         _ => throw new NotSupportedException("Tried to load unsupported note file type")
     };
 }

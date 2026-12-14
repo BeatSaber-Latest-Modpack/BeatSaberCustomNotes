@@ -48,6 +48,41 @@ internal static class Utils
     }
 
     /// <summary>
+    /// Makes a small copy of a texture that doesn't have to be readable
+    /// </summary>
+    public static byte[] CreateIcon(Texture texture)
+    {
+        const int maxSize = 256;
+
+        var scale = Mathf.Min(1f, (float)maxSize / Mathf.Max(texture.width, texture.height));
+        var width = Mathf.Max(1, Mathf.RoundToInt(texture.width * scale));
+        var height = Mathf.Max(1, Mathf.RoundToInt(texture.height * scale));
+
+        var previous = RenderTexture.active;
+        var current = RenderTexture.GetTemporary(texture.width, texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(texture, current);
+
+        // Halved each time, since pixels would be skipped otherwise
+        while (current.width > width || current.height > height)
+        {
+            var next = RenderTexture.GetTemporary(Mathf.Max(width, current.width / 2), Mathf.Max(height, current.height / 2), 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(current, next);
+            RenderTexture.ReleaseTemporary(current);
+            current = next;
+        }
+
+        var icon = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        RenderTexture.active = current;
+        icon.ReadPixels(new(0, 0, width, height), 0, 0);
+        RenderTexture.active = previous;
+        RenderTexture.ReleaseTemporary(current);
+
+        var data = icon.EncodeToPNG();
+        Object.DestroyImmediate(icon);
+        return data;
+    }
+
+    /// <summary>
     /// Safely unescape \n and \t
     /// </summary>
     /// <param name="text"></param>
@@ -72,7 +107,7 @@ internal static class Utils
             ._requirements
             .Any(req => req == requirementName) is true;
     
-    private static Texture2D LoadTextureRaw(byte[] file)
+    public static Texture2D LoadTextureRaw(byte[] file)
     {
         if (file.Length > 0)
         {

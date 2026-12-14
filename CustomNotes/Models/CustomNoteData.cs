@@ -21,8 +21,17 @@ internal class CustomNoteData : IDisposable
     public NoteMetadata Metadata { get; }
     public INotePrefab? Prefab { get; }
 
-    public static CustomNoteData Error(NoteFileInfo file, string message) =>
-        new(null, new(file, new("", "", Utils.GetErrorIcon()), message), null);
+    public static CustomNoteData Error(NoteFileInfo file, Exception exception)
+    {
+        Plugin.Log.Warn($"Problem encountered when loading '{file.FileInfo.Name}'\n{exception}");
+
+        var message = $"File: '{file.FileInfo.Name}'" +
+                      "\n\nThis file failed to load." +
+                      "\n\nThis may have been caused by having duplicated files, another note with the" +
+                      " same name already exists or that the custom note is simply just broken." +
+                      "\n\nThe best thing is probably just to delete it!";
+        return new(null, new(file, new("", "", Utils.GetErrorIcon()), message), null);
+    }
 
     private static bool isQuitting;
 

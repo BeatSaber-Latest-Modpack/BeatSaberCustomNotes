@@ -27,14 +27,30 @@ internal class LegacyCustomNoteLoader
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warn($"Problem encountered when loading '{file.FileInfo.Name}'\n{ex}");
+            return CustomNoteData.Error(file, ex);
+        }
+    }
 
-            var message = $"File: '{file.FileInfo.Name}'" +
-                          "\n\nThis file failed to load." +
-                          "\n\nThis may have been caused by having duplicated files, another note with the" +
-                          " same name already exists or that the custom note is simply just broken." +
-                          "\n\nThe best thing is probably just to delete it!";
-            return CustomNoteData.Error(file, message);
+    /// <summary>
+    /// Reads what the list shows of a note, without converting its shaders
+    /// </summary>
+    public NoteInfo LoadInfo(NoteFileInfo file)
+    {
+        var assetBundle = AssetBundle.LoadFromFile(file.FileInfo.FullName) ?? throw new InvalidOperationException("The asset bundle could not be loaded");
+        try
+        {
+            var prefab = assetBundle.LoadAsset<GameObject>("assets/_customnote.prefab");
+            if (!prefab || !prefab.transform.Find("NoteLeft") || !prefab.transform.Find("NoteRight"))
+            {
+                throw new InvalidOperationException("The asset bundle has no note");
+            }
+
+            var descriptor = prefab.GetComponent<NoteDescriptor>();
+            return new(descriptor.NoteName, descriptor.AuthorName, descriptor.Icon ? Utils.CreateIcon(descriptor.Icon!) : null);
+        }
+        finally
+        {
+            assetBundle.Unload(true);
         }
     }
 
@@ -43,8 +59,8 @@ internal class LegacyCustomNoteLoader
         var prefab = assetBundle.LoadAsset<GameObject>("assets/_customnote.prefab");
         var runtimeObjects = new List<GameObject>();
 
-        // Old notes' shaders only draw in one eye or not at all in the current game. Every note is loaded at once, so the
-        // Opaque Texture is only turned on when one that needs it is spawned
+        // Old notes' shaders only draw in one eye or not at all in the current game. The Opaque Texture is only
+        // turned on when a note that needs it is spawned
         var shaderInfo = ShaderRepair.FixShadersOnGameObject(prefab, new ShaderRepairOptions { Name = file.FileInfo.Name, EnableOpaqueTexture = false, GammaLighting = true });
         var needsOpaqueTexture = shaderInfo.NeedsOpaqueTexture;
 

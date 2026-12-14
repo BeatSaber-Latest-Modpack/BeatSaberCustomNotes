@@ -16,6 +16,7 @@ internal class AppInstaller : Installer
     {
         Container.BindInstance(config).AsSingle();
         
+        Container.Bind<NoteCache>().AsSingle();
         Container.Bind<NoteFileManager>().AsSingle();
         Container.BindInterfacesTo<NoteDataLoader>().AsSingle();
         Container.Bind<NotesLoader>().AsSingle();

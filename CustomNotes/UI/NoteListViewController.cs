@@ -25,6 +25,7 @@ internal class NoteListViewController : BSMLAutomaticViewController
     private readonly Dictionary<string, int> valueIndexMap = new();
 
     private bool isReloading;
+    private IReadOnlyCollection<NoteMetadata>? listedNotes;
     
     public Action<CustomNoteData>? CustomNoteChanged;
         
@@ -42,9 +43,10 @@ internal class NoteListViewController : BSMLAutomaticViewController
 
         noteDataLoader.CustomNotesChanged += CustomNotesChanged;
 
-        int selectedNote = GetSelectedIndex();
-        customListTableData.TableView.SelectCellWithIdx(selectedNote);
-        NoteListCellSelected(customListTableData.TableView, selectedNote);
+        // They can be found or reloaded while the menu is closed
+        if (listedNotes != noteDataLoader.CustomNotes) SetupList();
+        else customListTableData.TableView.SelectCellWithIdx(GetSelectedIndex());
+        ShowSelectedNote();
     }
 
     protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling)
@@ -56,9 +58,13 @@ internal class NoteListViewController : BSMLAutomaticViewController
     
     public async void ReloadButtonClicked()
     {
+        if (isReloading) return;
+
         try
         {
             isReloading = true;
+            // These belong to the bundle that is about to be unloaded
+            preview.ClearNotes();
             await noteDataLoader.Reload();
         }
         catch (Exception ex)
@@ -68,6 +74,13 @@ internal class NoteListViewController : BSMLAutomaticViewController
         isReloading = false;
         
         SetupList();
+        ShowSelectedNote();
+    }
+
+    private void ShowSelectedNote()
+    {
+        // Selecting the default note before the others are known would forget which one was selected
+        if (isActivated && noteDataLoader.IsLoaded) NoteListCellSelected(customListTableData.TableView, GetSelectedIndex());
     }
 
     public void NoteListCellSelected(TableView _, int row)
@@ -81,7 +94,8 @@ internal class NoteListViewController : BSMLAutomaticViewController
         var hash = cellValueMap.GetValueOrDefault(cell);
         config.LastNote = hash;
         
-        if (noteDataLoader.TryGetCustomNote(hash, out var selectedNote))
+        var selectedNote = noteDataLoader.LoadCustomNote(hash);
+        if (selectedNote != null)
         {
             CustomNoteChanged?.Invoke(selectedNote);
         }
@@ -102,12 +116,13 @@ internal class NoteListViewController : BSMLAutomaticViewController
             customListTableData.Data.Add(new("Default", "Beat Games", defSprite));
 
             int i = 1;
-            foreach (var customNote in noteDataLoader.LoadedCustomNotes)
+            listedNotes = noteDataLoader.CustomNotes;
+            foreach (var customNote in listedNotes)
             {
-                var hash = customNote.Metadata.File.Hash;
-                var icon = customNote.Metadata.Info.Icon;
-                var name = customNote.Metadata.Info.Name;
-                var subName = customNote.Metadata.Info.Author;
+                var hash = customNote.File.Hash;
+                var icon = customNote.Info.Icon;
+                var name = customNote.Info.Name;
+                var subName = customNote.Info.Author;
                 var sprite = Sprite.Create(icon, new(0, 0, icon.width, icon.height), new(0.5f, 0.5f));
                 var cell = new CustomListTableData.CustomCellInfo(name, subName, sprite);
                 customListTableData.Data.Add(cell);
@@ -129,9 +144,10 @@ internal class NoteListViewController : BSMLAutomaticViewController
         preview.SetScale(scale);
     }
 
-    private void CustomNotesChanged(IEnumerable<CustomNoteData> noteData)
+    private void CustomNotesChanged()
     {
         SetupList();
+        if (!isReloading) ShowSelectedNote();
     }
 
     private int GetSelectedIndex() =>

@@ -8,9 +8,14 @@ internal static class MaterialSwapper
 {
     private static Dictionary<string, Material>? replacements;
 
+    /// <summary>
+    /// Finds the game's materials. Has to be done before a note is loaded, since materials of notes can have the same names
+    /// </summary>
+    public static void FindReplacements() => replacements ??= GetReplacementCandidates();
+
     public static void ReplaceSwappableMaterials(this GameObject gameObject)
     {
-        replacements ??= GetReplacementCandidates();
+        FindReplacements();
 
         foreach (var renderer in gameObject.GetComponentsInChildren<Renderer>(true))
         {
@@ -20,7 +25,7 @@ internal static class MaterialSwapper
             for (var i = 0; i < materials.Length; i++)
             {
                 var oldMaterial = materials[i];
-                if (!oldMaterial || !replacements.TryGetValue(oldMaterial.name, out var replacement))
+                if (!oldMaterial || !replacements!.TryGetValue(oldMaterial.name, out var replacement) || !replacement)
                 {
                     continue;
                 }

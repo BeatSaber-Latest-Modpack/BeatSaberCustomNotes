@@ -28,13 +28,7 @@ internal class PlayerInstaller : Installer
 
     public override void InstallBindings()
     {
-        if (!config.Enabled || !noteDataLoader.TryGetCustomNote(config.LastNote, out var customNote))
-        {
-            return;
-        }
-        
-        var prefab = customNote.Prefab;
-        if (prefab == null)
+        if (!config.Enabled || !noteDataLoader.HasCustomNote(config.LastNote))
         {
             return;
         }
@@ -63,6 +57,13 @@ internal class PlayerInstaller : Installer
                             $"isMultiplayer: {isMultiplayer}\n" +
                             $"isNoodle: {isNoodle}\n" +
                             $"autoDisable: {autoDisable}");
+            return;
+        }
+
+        var customNote = noteDataLoader.LoadCustomNote(config.LastNote);
+        var prefab = customNote?.Prefab;
+        if (prefab == null)
+        {
             return;
         }
 

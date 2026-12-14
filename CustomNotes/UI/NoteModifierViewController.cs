@@ -65,7 +65,7 @@ internal class NoteModifierViewController : IInitializable, IDisposable, INotify
 
     public void SelectionChanged(object selectedCell)
     {
-        config.LastNote = selectedCell is DropdownListItem item ? item.NoteData.Metadata.File.Hash : null;
+        config.LastNote = selectedCell is DropdownListItem item ? item.Metadata.File.Hash : null;
     }
 
     public bool ModEnabled
@@ -82,7 +82,7 @@ internal class NoteModifierViewController : IInitializable, IDisposable, INotify
     private object GetSelectedNote()
     {
         foreach (var value in notesDropdown.Values)
-            if (value is DropdownListItem item && item.NoteData.Metadata.File.Hash == config.LastNote)
+            if (value is DropdownListItem item && item.Metadata.File.Hash == config.LastNote)
                 return value;
         return "Default";
     }
@@ -117,7 +117,7 @@ internal class NoteModifierViewController : IInitializable, IDisposable, INotify
         }
     }
 
-    private void CustomNotesChanged(IEnumerable<CustomNoteData> noteData)
+    private void CustomNotesChanged()
     {
         needsSetup = true;
         SetupList();
@@ -129,7 +129,7 @@ internal class NoteModifierViewController : IInitializable, IDisposable, INotify
         
         notesList.Clear();
         notesList.Add("Default");
-        foreach (var customNote in noteDataLoader.LoadedCustomNotes)
+        foreach (var customNote in noteDataLoader.CustomNotes)
         {
             notesList.Add(new DropdownListItem(customNote));
         }
@@ -143,8 +143,8 @@ internal class NoteModifierViewController : IInitializable, IDisposable, INotify
     
     private class DropdownListItem
     {
-        public DropdownListItem(CustomNoteData noteData) => NoteData = noteData;
-        public CustomNoteData NoteData { get; }
-        public override string ToString() => NoteData.Metadata.Info.Name;
+        public DropdownListItem(NoteMetadata metadata) => Metadata = metadata;
+        public NoteMetadata Metadata { get; }
+        public override string ToString() => Metadata.Info.Name;
     }
 }

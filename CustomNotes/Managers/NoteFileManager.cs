@@ -18,8 +18,6 @@ internal class NoteFileManager
 {
     private readonly DirectoryInfo customNotes;
     
-    private NoteFileInfo[] loadedFiles = [];
-    
     private static string[] FileTypes { get; } =
     [
         "note2",
@@ -27,19 +25,22 @@ internal class NoteFileManager
         "note"
     ];
 
-    public NoteFileManager()
+    private readonly NoteCache noteCache;
+
+    public NoteFileManager(NoteCache noteCache)
     {
+        this.noteCache = noteCache;
         var customNotesPath = Path.Combine(UnityGame.InstallPath, "CustomNotes");
         customNotes = new(customNotesPath);
     }
 
-    public NoteFileInfo[] GetLoadedNoteFiles() =>
-        loadedFiles;
-    
+    /// <summary>
+    /// Finds every note file, including files with the same content
+    /// </summary>
     public async Task<NoteFileInfo[]> ReloadAllFiles(CancellationToken token, IProgress<int>? progress = null) => 
-        await Task.Run(() => GetDistinctFiles(token, progress), token);
+        await Task.Run(() => GetFiles(token, progress), token);
     
-    private NoteFileInfo[] GetDistinctFiles(CancellationToken token, IProgress<int>? progress)
+    private NoteFileInfo[] GetFiles(CancellationToken token, IProgress<int>? progress)
     {
         progress?.Report(0);
         
@@ -49,7 +50,7 @@ internal class NoteFileManager
         var fileBag = new ConcurrentBag<NoteFileInfo>();
         var parallelOptions = new ParallelOptions
         {
-            MaxDegreeOfParallelism = Environment.ProcessorCount / 2 - 1,
+            MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2 - 1),
             CancellationToken = token
         };
         
@@ -66,16 +67,15 @@ internal class NoteFileManager
             i++;
         });
 
-        loadedFiles = fileBag.Distinct(new NoteFileInfoHashComparer()).ToArray();
-        return loadedFiles;
+        return fileBag.OrderBy(file => file.FileInfo.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    private static bool TryCreateFile(FileInfo file, [NotNullWhen(true)] out NoteFileInfo? saberFileInfo)
+    private bool TryCreateFile(FileInfo file, [NotNullWhen(true)] out NoteFileInfo? saberFileInfo)
     {
         saberFileInfo = null;
         try
         {
-            var saberHash = GetFileHash(file);
+            if (!noteCache.TryGetHash(file, out var saberHash)) saberHash = GetFileHash(file);
             if (string.IsNullOrEmpty(saberHash)) return false; 
             saberFileInfo = new(file, saberHash, DateTime.UtcNow);
             return true;
@@ -119,10 +119,4 @@ internal class NoteFileManager
     
     private static IEnumerable<FileInfo> EnumerateNoteFiles(DirectoryInfo directory, SearchOption searchOption) =>
         FileTypes.SelectMany(type => directory.EnumerateFiles($"*.{type}", searchOption));
-
-    private class NoteFileInfoHashComparer : IEqualityComparer<NoteFileInfo>
-    {
-        public bool Equals(NoteFileInfo? a, NoteFileInfo? b) => a != null && b != null && a.Hash == b.Hash;
-        public int GetHashCode(NoteFileInfo obj) => obj.Hash.GetHashCode();
-    }
 }

@@ -27,15 +27,18 @@ internal class Note2Loader
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warn($"Problem encountered when loading '{file.FileInfo.Name}'\n{ex}");
-
-            var message = $"File: '{file.FileInfo.Name}'" +
-                          "\n\nThis file failed to load." +
-                          "\n\nThis may have been caused by having duplicated files, another note with the" +
-                          " same name already exists or that the custom note is simply just broken." +
-                          "\n\nThe best thing is probably just to delete it!";
-            return CustomNoteData.Error(file, message);
+            return CustomNoteData.Error(file, ex);
         }
+    }
+
+    /// <summary>
+    /// Reads what the list shows of a note
+    /// </summary>
+    public NoteInfo LoadInfo(NoteFileInfo file)
+    {
+        using var note = LoadFromBundle(file);
+        var info = note.Metadata.Info;
+        return new(info.Name, info.Author, info.Icon == Utils.GetDefaultCustomIcon() ? null : Utils.CreateIcon(info.Icon));
     }
 
     private CustomNoteData LoadFromBundle(NoteFileInfo file)
