@@ -74,7 +74,9 @@ internal class LegacyNoteInstance : MonoBehaviour, INote
         var renderers = gameObject.GetComponentsInChildren<Renderer>();
         foreach (var renderer in renderers)
         {
-            if (renderer.sharedMaterial.HasColor(MaterialProps.Color)
+            // some notes have renderers without a material
+            var material = renderer.sharedMaterial;
+            if (material && material.HasColor(MaterialProps.Color)
                 && !renderer.GetComponent<DisableNoteColorOnGameobject>())
             {
                 yield return renderer;
