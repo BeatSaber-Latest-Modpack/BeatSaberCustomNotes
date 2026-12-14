@@ -63,6 +63,10 @@ internal class CustomBombController : MonoBehaviour, INoteControllerDidInitEvent
         activeNote?.GameObject.SetActive(false);
         activeContainer.transform.SetParent(null);
         bombPool.Despawn(activeContainer);
+        // Clear the references so a later cut/miss/dissolve event (e.g. a missed bomb dissolved by a replay seek)
+        // doesn't despawn the container a second time while it may already belong to another bomb.
+        activeContainer = null;
+        activeNote = null;
     }
 
     public void HandleNoteControllerDidInit(NoteControllerBase noteController)
