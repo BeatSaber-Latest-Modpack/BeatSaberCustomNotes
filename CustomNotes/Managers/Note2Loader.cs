@@ -61,20 +61,19 @@ internal class Note2Loader
         var descriptor = prefab.GetComponent<AssetComponents.Components.Notes.NoteDescriptor>();
         descriptor.icon ??= Utils.GetDefaultCustomIcon();
         
-        var left = descriptor.leftNotes;
-        var right = descriptor.rightNotes ? descriptor.rightNotes : descriptor.leftNotes;
+        var noteArrowLeft = new Note2SubPrefab(descriptor.leftNoteArrow);
+        var noteDotLeft = GetSubPrefab(descriptor.leftNoteDot, noteArrowLeft);
+        var chainArrowLeft = GetOrCreateSubPrefab(descriptor.leftChainArrow, new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowLeft);
+        var chainDotLeft = GetSubPrefab(descriptor.leftChainDot, chainArrowLeft);
+        var chainSegmentLeft = GetOrCreateSubPrefab(descriptor.leftChainSegment, Vector3.zero, new(1f, 0.225f, 1f), noteDotLeft);
 
-        var noteArrowLeft = new Note2SubPrefab(left.noteArrow);
-        var noteDotLeft = GetSubPrefab(left.noteDot, noteArrowLeft);
-        var chainArrowLeft = GetOrCreateSubPrefab(left.chainArrow, new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowLeft);
-        var chainDotLeft = GetSubPrefab(left.chainDot, chainArrowLeft);
-        var chainSegmentLeft = GetOrCreateSubPrefab(left.chainSegment, Vector3.zero, new(1f, 0.225f, 1f), noteDotLeft);
-        
-        var noteArrowRight = GetSubPrefab(right.noteArrow, noteArrowLeft);
-        var noteDotRight = GetSubPrefab(right.noteDot, noteArrowRight);
-        var chainArrowRight = GetOrCreateSubPrefab(right.chainArrow, new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowRight);
-        var chainDotRight = GetSubPrefab(right.chainDot, chainArrowRight);
-        var chainSegmentRight = GetOrCreateSubPrefab(right.chainSegment, Vector3.zero, new(1f, 0.225f, 1f), noteDotRight);
+        // When no right notes are provided, the right notes mirror the left notes
+        var hasRight = descriptor.rightNoteArrow != null;
+        var noteArrowRight = GetSubPrefab(hasRight ? descriptor.rightNoteArrow : descriptor.leftNoteArrow, noteArrowLeft);
+        var noteDotRight = GetSubPrefab(hasRight ? descriptor.rightNoteDot : descriptor.leftNoteDot, noteArrowRight);
+        var chainArrowRight = GetOrCreateSubPrefab(hasRight ? descriptor.rightChainArrow : descriptor.leftChainArrow, new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowRight);
+        var chainDotRight = GetSubPrefab(hasRight ? descriptor.rightChainDot : descriptor.leftChainDot, chainArrowRight);
+        var chainSegmentRight = GetOrCreateSubPrefab(hasRight ? descriptor.rightChainSegment : descriptor.leftChainSegment, Vector3.zero, new(1f, 0.225f, 1f), noteDotRight);
 
         var bomb = GetBomb(descriptor.bomb);
         

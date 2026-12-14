@@ -11,7 +11,8 @@ internal class LegacyNoteInstance : MonoBehaviour, INote
     [SerializeField] private bool useBaseArrows;
     [SerializeField] private float colorMultiplier;
     
-    private readonly MaterialPropertyBlock materialPropertyBlock = new();
+    // Unity doesn't allow creating a MaterialPropertyBlock in a MonoBehaviour field initializer
+    private MaterialPropertyBlock? materialPropertyBlock;
     
     public static LegacyNoteInstance AddTo(GameObject noteObject, bool useBaseArrows, float colorMultiplier)
     {
@@ -40,6 +41,7 @@ internal class LegacyNoteInstance : MonoBehaviour, INote
     
     public void SetColor(Color color)
     {
+        materialPropertyBlock ??= new();
         materialPropertyBlock.SetColor(MaterialProps.Color, color);
 
         foreach (var renderer in colorableRenderers)

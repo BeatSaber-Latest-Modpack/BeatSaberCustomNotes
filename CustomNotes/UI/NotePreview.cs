@@ -187,7 +187,9 @@ internal class NotePreview
         public void ClearNote()
         {
             defaultNote.GameObject.SetActive(false);
-            if (note?.GameObject != null) Object.Destroy(note.GameObject);
+            // Use Unity's null check, the note may already have been destroyed
+            if (note is Object noteObject && noteObject) Object.Destroy(note.GameObject);
+            note = null;
         }
     }
 }
