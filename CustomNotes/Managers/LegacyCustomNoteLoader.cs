@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CustomNotes.Models;
 using CustomNotes.Utilities;
 using UnityEngine;
@@ -37,6 +38,7 @@ internal class LegacyCustomNoteLoader
     private CustomNoteData LoadFromBundle(AssetBundle assetBundle, NoteFileInfo file)
     {
         var prefab = assetBundle.LoadAsset<GameObject>("assets/_customnote.prefab");
+        var runtimeObjects = new List<GameObject>();
 
         var descriptor = prefab.GetComponent<NoteDescriptor>();
         descriptor.Icon ??= Utils.GetDefaultCustomIcon();
@@ -64,7 +66,7 @@ internal class LegacyCustomNoteLoader
             bomb,
             descriptor.UsesNoteColor, descriptor.NoteColorStrength);
             
-        return new(assetBundle, metadata, customNotePrefab);
+        return new(assetBundle, metadata, customNotePrefab, runtimeObjects);
 
         LegacyNoteSubPrefab GetSubPrefab(string subPrefabName, LegacyNoteSubPrefab fallback)
         {
@@ -82,6 +84,7 @@ internal class LegacyCustomNoteLoader
             {
                 subPrefab = new(subPrefabName);
                 subPrefab.transform.SetParent(prefab.transform);
+                runtimeObjects.Add(subPrefab);
 
                 var model = fallback.Instantiate().GameObject;
                 model.transform.SetParent(subPrefab.transform);
@@ -99,6 +102,7 @@ internal class LegacyCustomNoteLoader
             {
                 noteBomb = new(bombName);
                 noteBomb.transform.SetParent(prefab.transform);
+                runtimeObjects.Add(noteBomb);
 
                 var model = gameResourcesManager.CreateBombNote(true);
                 model.Transform.SetParent(noteBomb.transform, true);

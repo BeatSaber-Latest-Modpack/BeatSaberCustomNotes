@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using AssetComponents.Models;
@@ -57,6 +58,7 @@ internal class Note2Loader
         var assetBundle = LoadBundle(bundleStream);
         
         var prefab = assetBundle.LoadAsset<GameObject>(AssetBundleDefinition.NoteAssetName);
+        var runtimeObjects = new List<GameObject>();
         
         var descriptor = prefab.GetComponent<AssetComponents.Components.Notes.NoteDescriptor>();
         descriptor.icon ??= Utils.GetDefaultCustomIcon();
@@ -85,7 +87,7 @@ internal class Note2Loader
             noteArrowRight, noteDotRight, chainArrowRight, chainDotRight, chainSegmentRight,
             bomb);
         
-        return new(assetBundle, metadata, customNotePrefab);
+        return new(assetBundle, metadata, customNotePrefab, runtimeObjects);
 
         static Note2SubPrefab GetSubPrefab(GameObject? prefabObject, Note2SubPrefab fallback) => 
             prefabObject != null ? new(prefabObject) : fallback;
@@ -99,6 +101,7 @@ internal class Note2Loader
             
             var subPrefab = new GameObject("PlaceholderSubPrefab");
             subPrefab.transform.SetParent(prefab.transform);
+            runtimeObjects.Add(subPrefab);
 
             var model = fallback.Instantiate().GameObject;
             model.transform.SetParent(subPrefab.transform);
@@ -114,6 +117,7 @@ internal class Note2Loader
             
             var subPrefab = new GameObject("PlaceholderSubPrefab");
             subPrefab.transform.SetParent(prefab.transform);
+            runtimeObjects.Add(subPrefab);
 
             var model = gameResourcesManager.CreateBombNote(true);
             model.Transform.SetParent(subPrefab.transform, true);
