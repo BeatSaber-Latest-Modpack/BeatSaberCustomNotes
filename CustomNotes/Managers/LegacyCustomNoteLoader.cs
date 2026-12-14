@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using AssetBundleLoadingTools.Models.Shaders;
+using AssetBundleLoadingTools.Utilities;
 using CustomNotes.Models;
 using CustomNotes.Utilities;
 using UnityEngine;
@@ -19,7 +21,8 @@ internal class LegacyCustomNoteLoader
     {
         try
         {
-            var assetBundle = AssetBundle.LoadFromFile(file.FileInfo.FullName);
+            // Also converts the shaders of old notes, so they work in the current game
+            var assetBundle = AssetBundleExtensions.LoadFromFile(file.FileInfo.FullName) ?? throw new InvalidOperationException("The asset bundle could not be loaded");
             return LoadFromBundle(assetBundle, file);
         }
         catch (Exception ex)
@@ -40,16 +43,21 @@ internal class LegacyCustomNoteLoader
         var prefab = assetBundle.LoadAsset<GameObject>("assets/_customnote.prefab");
         var runtimeObjects = new List<GameObject>();
 
+        // Old notes' shaders only draw in one eye or not at all in the current game. Every note is loaded at once, so the
+        // Opaque Texture is only turned on when one that needs it is spawned
+        var shaderInfo = ShaderRepair.FixShadersOnGameObject(prefab, new ShaderRepairOptions { Name = file.FileInfo.Name, EnableOpaqueTexture = false, GammaLighting = true });
+        var needsOpaqueTexture = shaderInfo.NeedsOpaqueTexture;
+
         var descriptor = prefab.GetComponent<NoteDescriptor>();
         descriptor.Icon ??= Utils.GetDefaultCustomIcon();
 
-        var noteArrowLeft = new LegacyNoteSubPrefab(prefab.transform.Find("NoteLeft").gameObject);
+        var noteArrowLeft = new LegacyNoteSubPrefab(prefab.transform.Find("NoteLeft").gameObject, needsOpaqueTexture);
         var noteDotLeft = GetSubPrefab("NoteDotLeft", noteArrowLeft);
         var chainArrowLeft = GetOrCreateSubPrefab("BurstSliderHeadLeft", new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowLeft);
         var chainDotLeft = GetSubPrefab("BurstSliderHeadDotLeft", chainArrowLeft);
         var chainSegmentLeft = GetOrCreateSubPrefab("BurstSliderLeft", Vector3.zero, new(1f, 0.225f, 1f), noteDotLeft);
         
-        var noteArrowRight = new LegacyNoteSubPrefab(prefab.transform.Find("NoteRight").gameObject);
+        var noteArrowRight = new LegacyNoteSubPrefab(prefab.transform.Find("NoteRight").gameObject, needsOpaqueTexture);
         var noteDotRight = GetSubPrefab("NoteDotRight", noteArrowRight);
         var chainArrowRight = GetOrCreateSubPrefab("BurstSliderHeadRight", new(0f, 0.255f, 0f), new(1f, 0.59f, 1f), noteArrowRight);
         var chainDotRight = GetSubPrefab("BurstSliderHeadDotRight", chainArrowRight);
@@ -71,7 +79,7 @@ internal class LegacyCustomNoteLoader
         LegacyNoteSubPrefab GetSubPrefab(string subPrefabName, LegacyNoteSubPrefab fallback)
         {
             var subPrefab = prefab.transform.Find(subPrefabName);
-            return !subPrefab ? fallback : new(subPrefab.gameObject);
+            return !subPrefab ? fallback : new(subPrefab.gameObject, needsOpaqueTexture);
         }
         
         LegacyNoteSubPrefab GetOrCreateSubPrefab(string subPrefabName,
@@ -92,7 +100,7 @@ internal class LegacyCustomNoteLoader
                 model.transform.localScale = scale;
             }
 
-            return new(subPrefab, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
+            return new(subPrefab, needsOpaqueTexture, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
         }
 
         LegacyNoteSubPrefab GetBomb(string bombName)
@@ -110,7 +118,7 @@ internal class LegacyCustomNoteLoader
                 model.Transform.localScale = Vector3.one / 0.4f;
             }
 
-            return new(noteBomb, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
+            return new(noteBomb, needsOpaqueTexture, !descriptor.DisableBaseNoteArrows, descriptor.NoteColorStrength);
         }
     }
 }

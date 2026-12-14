@@ -21,7 +21,7 @@
         <DependsOn Include="BSIPA" Version="^4.3.5"/>
         <DependsOn Include="BeatSaberMarkupLanguage" Version="^1.12.3"/>
         <DependsOn Include="SiraUtil" Version="^3.1.14"/>
-        <DependsOn Include="AssetBundleLoadingTools" Version="^1.1.9"/>
+        <DependsOn Include="AssetBundleLoadingTools" Version="^1.4.0"/>
         <DependsOn Include="SongCore" Version="^3.14.15"/>
         <DependsOn Include="CameraUtils" Version="^1.0.0"/>
         <DependsOn Include="AssetComponents" Version="^1.0.0"/>
