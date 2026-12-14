@@ -125,8 +125,15 @@ internal class NoteModifierViewController : IInitializable, IDisposable, INotify
 
     private void SetupList()
     {
-        if (!parsed || !needsSetup) return;
-        
+        if (!parsed) return;
+
+        if (!needsSetup)
+        {
+            // Another note can have been selected in the main menu
+            notesDropdown.ReceiveValue();
+            return;
+        }
+
         notesList.Clear();
         notesList.Add("Default");
         foreach (var customNote in noteDataLoader.CustomNotes)

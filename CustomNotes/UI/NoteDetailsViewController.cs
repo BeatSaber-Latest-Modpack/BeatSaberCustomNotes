@@ -16,7 +16,10 @@ internal class NoteDetailsViewController : BSMLAutomaticViewController
 
     [UIObject("DisableAprilFools")] private readonly GameObject disableAprilFoolsCheckbox = null!;
 
-    public void OnNoteWasChanged(CustomNoteData customNote)
+    public void OnNoteWasChanged(CustomNoteData customNote) => RefreshSettings();
+
+    // These can also be changed in the Mods tab
+    private void RefreshSettings()
     {
         NotifyPropertyChanged(nameof(ModEnabled));
         NotifyPropertyChanged(nameof(NoteSize));
@@ -78,6 +81,7 @@ internal class NoteDetailsViewController : BSMLAutomaticViewController
     protected override void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling)
     {
         base.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
+        RefreshSettings();
 
         var time = CanUseDateTimeNowSafely ? System.DateTime.Now : System.DateTime.UtcNow;
         disableAprilFoolsCheckbox.gameObject.SetActive(time is { Month: 4, Day: 1 });
