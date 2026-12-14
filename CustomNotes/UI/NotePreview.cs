@@ -86,18 +86,18 @@ internal class NotePreview
         noteBomb.SetScale(scale);
     }
 
-    public void SetColors(Color leftColor, Color rightColor, float multiplier)
+    public void SetColors(Color leftColor, Color rightColor, bool colorCustomNotes)
     {
-        leftNoteArrow.SetColor(leftColor, multiplier);
-        leftNoteDot.SetColor(leftColor, multiplier);
-        leftChainArrow.SetColor(leftColor, multiplier);
-        leftChainDot.SetColor(leftColor, multiplier);
-        leftChainSegment.SetColor(leftColor, multiplier);
-        rightNoteArrow.SetColor(rightColor, multiplier);
-        rightNoteDot.SetColor(rightColor, multiplier);
-        rightChainArrow.SetColor(rightColor, multiplier);
-        rightChainDot.SetColor(rightColor, multiplier);
-        rightChainSegment.SetColor(rightColor, multiplier);
+        leftNoteArrow.SetColor(leftColor, colorCustomNotes);
+        leftNoteDot.SetColor(leftColor, colorCustomNotes);
+        leftChainArrow.SetColor(leftColor, colorCustomNotes);
+        leftChainDot.SetColor(leftColor, colorCustomNotes);
+        leftChainSegment.SetColor(leftColor, colorCustomNotes);
+        rightNoteArrow.SetColor(rightColor, colorCustomNotes);
+        rightNoteDot.SetColor(rightColor, colorCustomNotes);
+        rightChainArrow.SetColor(rightColor, colorCustomNotes);
+        rightChainDot.SetColor(rightColor, colorCustomNotes);
+        rightChainSegment.SetColor(rightColor, colorCustomNotes);
     }
 
     public void ClearNotes()
@@ -172,9 +172,9 @@ internal class NotePreview
             }
         }
 
-        public void SetColor(Color color, float multiplier)
+        public void SetColor(Color color, bool colorCustomNote)
         {
-            note?.SetColor(color * multiplier);
+            if (colorCustomNote) note?.SetColor(color * note.ColorMultiplier);
             defaultNote.SetColor(color);
         }
         

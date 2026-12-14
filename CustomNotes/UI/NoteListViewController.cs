@@ -160,13 +160,12 @@ internal class NoteListViewController : BSMLAutomaticViewController
         if (note?.Prefab == null)
         {
             preview.ShowDefaultNotes();
-            preview.SetColors(colorScheme.saberAColor, colorScheme.saberBColor, 1f);
+            preview.SetColors(colorScheme.saberAColor, colorScheme.saberBColor, false);
             return;
         }
         
         preview.SetNotes(note.Prefab);
-        //preview.SetColors(colorScheme.saberAColor, colorScheme.saberBColor, note.Prefab.ColorMultiplier);
-        preview.SetColors(colorScheme.saberAColor, colorScheme.saberBColor, 1f);
+        preview.SetColors(colorScheme.saberAColor, colorScheme.saberBColor, note.Prefab is not LegacyNotePrefab { Colorable: false });
 
         ScalePreviewNotes(config.NoteSize);
     }
