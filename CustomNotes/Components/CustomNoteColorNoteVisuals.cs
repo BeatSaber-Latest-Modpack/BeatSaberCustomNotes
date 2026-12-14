@@ -10,6 +10,7 @@ internal class CustomNoteColorNoteVisuals : ColorNoteVisuals
 {
     private MeshRenderer[] ArrowRenderers => _arrowMeshRenderers.Concat(_circleMeshRenderers).ToArray();
     private readonly List<GameObject> duplicatedArrows = [];
+    private readonly Dictionary<Transform, (Vector3 Position, Vector3 Scale)> originalArrows = [];
 
     public void SetColor(Color color, bool updateMaterialBlocks)
     {
@@ -52,32 +53,26 @@ internal class CustomNoteColorNoteVisuals : ColorNoteVisuals
     public void CreateAndScaleFakeVisuals(VisibilityLayer layer, float scale)
     {
         ClearDuplicatedArrows();
-        foreach (var arrowRenderer in _arrowMeshRenderers)
+        foreach (var arrowRenderer in ArrowRenderers)
         {
-            ScaleIfExists(arrowRenderer.gameObject, layer, scale, new(0, 0.1f, -0.3f));
-        }
-        foreach (var circleRenderer in _circleMeshRenderers)
-        {
-            ScaleIfExists(circleRenderer.gameObject, layer, scale, new(0, 0, -0.25f));
+            ScaleIfExists(arrowRenderer.gameObject, layer, scale);
         }
     }
 
     public void ScaleVisuals(float scale)
     {
-        var scaleVector = new Vector3(1, 1, 1) * scale;
-
-        foreach (var arrowRenderer in _arrowMeshRenderers)
+        foreach (var arrowRenderer in ArrowRenderers)
         {
-            if (arrowRenderer.gameObject.name == "NoteArrowGlow") arrowRenderer.gameObject.transform.localScale = new Vector3(0.6f, 0.3f, 0.6f) * scale;
-            else arrowRenderer.gameObject.transform.localScale = scaleVector;
+            var arrow = arrowRenderer.transform;
+            if (!originalArrows.TryGetValue(arrow, out var original))
+            {
+                // Notes are reused, so they can already have been scaled when they spawn again
+                original = (arrow.localPosition, arrow.localScale);
+                originalArrows.Add(arrow, original);
+            }
 
-            arrowRenderer.gameObject.transform.localPosition = new Vector3(0, 0.1f, -0.3f) * scale;
-        }
-
-        foreach (var circleRenderer in _circleMeshRenderers)
-        {
-            circleRenderer.gameObject.transform.localScale = scaleVector / 2;
-            circleRenderer.gameObject.transform.localPosition = new Vector3(0, 0, -0.3f) * scale;
+            arrow.localPosition = original.Position * scale;
+            arrow.localScale = original.Scale * scale;
         }
     }
 
@@ -102,17 +97,25 @@ internal class CustomNoteColorNoteVisuals : ColorNoteVisuals
         tempObject.transform.localScale = gameObject.transform.localScale;
         tempObject.transform.localPosition = gameObject.transform.localPosition;
         tempObject.SetLayerRecursively(layer);
+        CopyPropertyBlock(gameObject, tempObject);
         duplicatedArrows.Add(tempObject);
         return tempObject;
     }
 
-    private void ScaleIfExists(GameObject gameObject, VisibilityLayer layer, float scale, Vector3 positionModifier)
+    // The color of the glow is in there, which isn't copied with the object
+    private static void CopyPropertyBlock(GameObject from, GameObject to)
+    {
+        var propertyBlock = new MaterialPropertyBlock();
+        from.GetComponent<Renderer>().GetPropertyBlock(propertyBlock);
+        to.GetComponent<Renderer>().SetPropertyBlock(propertyBlock);
+    }
+
+    private void ScaleIfExists(GameObject gameObject, VisibilityLayer layer, float scale)
     {
         var tempObject = DuplicateIfExists(gameObject, layer);
         if (!tempObject) return;
         
-        var scaleVector = new Vector3(1, 1, 1) * scale;
-        tempObject.transform.localScale = scaleVector;
-        tempObject.transform.localPosition = positionModifier * scale;
+        tempObject.transform.localScale *= scale;
+        tempObject.transform.localPosition *= scale;
     }
 }
